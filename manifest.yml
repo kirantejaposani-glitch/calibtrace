@@ -4,9 +4,19 @@ modules:
       resource: main
       render: native
       title: CalibTrace
+  jira:issuePanel:
+    - key: calibtrace-issue-panel
+      resource: panel
+      render: native
+      title: CalibTrace
+      icon: resource:static;icon.svg
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: static
+    path: static
 permissions:
   scopes:
     # Read the space's work items (test tickets and calibration records).
