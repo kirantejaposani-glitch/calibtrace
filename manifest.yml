@@ -1,0 +1,21 @@
+modules:
+  jira:projectPage:
+    - key: calibtrace-project-page
+      resource: main
+      render: native
+      title: CalibTrace
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    # Read the space's work items (test tickets and calibration records).
+    - read:jira-work
+    # Add a comment and a "recheck" label to the affected test tickets.
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/297e887f-d6a2-413a-b3bb-960e9d02266e
