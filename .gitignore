@@ -50,3 +50,7 @@ Thumbs.db
 
 
 /.forge/
+
+# Private: the judges installation link
+install-link*.txt
+*install-link*
