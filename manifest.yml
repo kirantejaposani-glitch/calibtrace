@@ -4,6 +4,7 @@ modules:
       resource: main
       render: native
       title: CalibTrace
+      icon: resource:static;icon.svg
   jira:issuePanel:
     - key: calibtrace-issue-panel
       resource: panel

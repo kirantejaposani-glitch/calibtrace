@@ -18,14 +18,19 @@ tickets by hand. CalibTrace does it in seconds, inside Jira.
 4. **Review.** On each flagged work item, the CalibTrace panel shows
    **Out of tolerance: review required** with three outcomes: *Cleared: no impact*,
    *Retest passed*, *Quarantine*. Each outcome is saved and commented for the audit trail.
-5. **Close the loop.** The space page shows progress, e.g. *1 of 2 suspect tests still needs review*.
+5. **Close the loop.** The space page shows progress, e.g. *1 of 2 suspect tests still needs review*,
+   and one click posts the full investigation summary on the instrument's calibration record.
+6. **Prevent.** Linking a new test to an instrument that is under review, or has no passing
+   calibration on record, shows a warning first.
 
 ## Try it in 30 seconds
 
 1. Install CalibTrace with the installation link.
-2. Open any Jira space → **More → CalibTrace**.
+2. Open any Jira space → **More → CalibTrace**. If it isn't listed yet, add it once:
+   **+** (next to the space's tabs) → **Apps** → **CalibTrace** → **Add to navigation**.
+   On a work item, the CalibTrace panel opens from the app button under the title.
 3. In an empty space, press **Add sample data** (creates instrument PG-90 with one
-   calibration record and four tests).
+   calibration record and four tests, one of them already shipped).
 4. Choose **PG-90** → **Trace affected tests** → **Flag** → open a flagged work item →
    record an outcome in its **CalibTrace** panel.
 

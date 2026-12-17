@@ -71,6 +71,8 @@ const Panel = () => {
   const [labels, setLabels] = useState([]);
   const [prop, setPropState] = useState(null);
   const [known, setKnown] = useState([]);
+  const [instruments, setInstruments] = useState(null);
+  const [projectKey, setProjectKey] = useState('');
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,15 +100,34 @@ const Panel = () => {
         const startId = issue.prop.instrument || (fromLabel ? fromLabel.replace(TEST_PREFIX, '').replace(CAL_PREFIX, '') : '');
         setKind(startKind);
         if (startId) setPicked(startId);
-        setDate(issue.prop.testDate || issue.prop.passedOn || today());
-        // Instruments already used in this space, for the dropdown.
-        const { issues } = await loadIssues(projectKey);
-        setKnown(Object.keys(buildInstruments(issues)).sort());
+        // A work item that is already set up keeps its own date; if it has none,
+        // the date stays empty so nobody saves today's date by mistake.
+        // A brand-new setup starts at today, the usual case for a new test.
+        setDate(issue.prop.testDate || issue.prop.passedOn || ((issue.prop.kind || fromLabel) ? '' : today()));
+        setProjectKey(projectKey);
       } catch (err) {
         setError(err.message || String(err));
       }
     })();
   }, []);
+
+  // The instrument list is only needed while the form is open, so the space is
+  // read then, not every time someone opens a work item.
+  const formOpen = Boolean(prop) && (editing || !(Boolean(prop.kind)
+    || labels.some((l) => l.startsWith(TEST_PREFIX) || l.startsWith(CAL_PREFIX))));
+  useEffect(() => {
+    if (!formOpen || !projectKey || instruments) return;
+    (async () => {
+      try {
+        const { issues } = await loadIssues(projectKey);
+        const map = buildInstruments(issues);
+        setInstruments(map);
+        setKnown(Object.keys(map).sort());
+      } catch (err) {
+        setError(err.message || String(err));
+      }
+    })();
+  }, [formOpen, projectKey]);
 
   if (error) return <SectionMessage appearance="error" title="CalibTrace"><Text>{error}</Text></SectionMessage>;
   if (!prop) return <Spinner label="Loading CalibTrace" />;
@@ -115,6 +136,14 @@ const Panel = () => {
   const flaggedFor = prop.flaggedFor || (labels.find((l) => l.startsWith('recheck-')) || '').replace('recheck-', '');
   const needsReview = Boolean(flaggedFor) && !prop.disposition;
   const isSetUp = Boolean(prop.kind) || labels.some((l) => l.startsWith(TEST_PREFIX) || l.startsWith(CAL_PREFIX));
+
+  // Warns before a NEW test is linked to an instrument that has open
+  // out-of-tolerance flags, or that has no passing calibration on record.
+  const chosenInst = instruments && instrument ? instruments[instrument] : null;
+  const openFlags = chosenInst
+    ? chosenInst.tests.filter((t) => t.key !== issueKey && (t.labels || []).includes(`recheck-${instrument}`) && !t.disposition).length
+    : 0;
+  const noCalibration = Boolean(instruments) && Boolean(instrument) && kind === 'test' && !(chosenInst && chosenInst.lastPass);
 
   const save = async () => {
     if (!instrument) return;
@@ -214,12 +243,23 @@ const Panel = () => {
               onChange={(e) => setNewId(e.target.value)}
             />
           </Stack>
+          {kind === 'test' && openFlags > 0 && (
+            <SectionMessage appearance="error" title={`${instrument} is under out-of-tolerance review`}>
+              <Text>{`${openFlags} earlier ${openFlags === 1 ? 'test is' : 'tests are'} still waiting for review because ${instrument} failed calibration. Check the instrument has been re-calibrated before using it.`}</Text>
+            </SectionMessage>
+          )}
+          {noCalibration && openFlags === 0 && (
+            <SectionMessage appearance="warning" title={`No passing calibration on record for ${instrument}`}>
+              <Text>Add a calibration record for this instrument, so CalibTrace can tell which tests are safe if it ever fails.</Text>
+            </SectionMessage>
+          )}
           <Stack space="space.050">
             <Label labelFor="ct-date">{kind === 'test' ? 'Test date' : 'Calibration passed on'}</Label>
-            <DatePicker id="ct-date" value={date} onChange={(v) => setDate(v || today())} />
+            <DatePicker id="ct-date" value={date} onChange={(v) => setDate(v || '')} />
+            {!date && <Text>Pick the date before saving.</Text>}
           </Stack>
           <Inline space="space.100">
-            <Button appearance="primary" isDisabled={busy || !instrument} onClick={save}>
+            <Button appearance="primary" isDisabled={busy || !instrument || !date} onClick={save}>
               {busy ? 'Saving...' : 'Save'}
             </Button>
             {editing && <Button appearance="subtle" onClick={() => setEditing(false)}>Cancel</Button>}
